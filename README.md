@@ -12,6 +12,10 @@ Macro combines a clean terminal workflow with a fast multi-tab code editor in a 
 - **Search & Multi-Editing**: Fast linear-time NFA regex Find & Replace (`Ctrl+F` / `Ctrl+H`), `Ctrl+D` multi-cursor across matching tokens, and `Shift+Alt` rectangular block selection.
 - **File Explorer**: Tree view with inline create/rename, drag-and-drop moving, and native Windows clipboard copy/cut/paste (`CF_HDROP`) that works directly with Windows Explorer.
 
+## Screenshot
+
+![base window]( ./img/1.png )
+
 ## Requirements
 
 - **OS**: Windows 10 / 11 (x64)
