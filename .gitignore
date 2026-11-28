@@ -1,0 +1,35 @@
+# Visual Studio & MSBuild
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.db
+*.opendb
+*.VC.db
+*.VC.opendb
+*.ipch
+*.pch
+*.obj
+*.tlog
+*.log
+*.pdb
+*.ilk
+*.idb
+*.lastbuildstate
+*.recipe
+
+# Build outputs
+x64/
+Win32/
+Debug/
+Release/
+*/x64/
+*/Win32/
+*/Debug/
+*/Release/
+*.exe
+*.dll
+
+# Local scratch / previous project settings
+macro/предыдущие настройки/

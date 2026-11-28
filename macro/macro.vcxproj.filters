@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Исходные файлы">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Файлы заголовков">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="Файлы заголовков\core">
+      <UniqueIdentifier>{11111111-1111-4111-8111-111111111111}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Файлы заголовков\ui">
+      <UniqueIdentifier>{22222222-2222-4222-8222-222222222222}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Файлы заголовков\terminal">
+      <UniqueIdentifier>{33333333-3333-4333-8333-333333333333}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Файлы заголовков\languages">
+      <UniqueIdentifier>{44444444-4444-4444-8444-444444444444}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Файлы ресурсов">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="core\ClipboardFiles.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="core\FastRegex.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="core\FontAtlas.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="core\stb_truetype.h"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="core\UIShaders_spv.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="core\VulkanUIEngine.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="ui\UIConsoleTextBox.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
+    <ClInclude Include="ui\UIFileExplorer.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
+    <ClInclude Include="ui\UITabBar.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
+    <ClInclude Include="terminal\TerminalSession.hpp"><Filter>Файлы заголовков\terminal</Filter></ClInclude>
+    <ClInclude Include="languages\ILanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\CppLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\PythonLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\JsLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\HtmlLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\CssLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\JsonLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\ConfigLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\MarkdownLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\ShaderLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\ShellLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\SqlLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\AsmLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+  </ItemGroup>
+</Project>
