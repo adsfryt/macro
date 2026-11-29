@@ -5,7 +5,9 @@
 
 #include "core/FontAtlas.hpp"
 #include "languages/ILanguageSupport.hpp"
+#include "languages/ICompletionProvider.hpp"
 #include "core/VulkanUIEngine.hpp"
+#include "ui/UICompletionPopup.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -110,6 +112,14 @@ public:
     }
 
     void setOnSubmit(SubmitCallback cb) { onSubmit_ = std::move(cb); }
+    void setOnProcessInput(SubmitCallback cb) { onProcessInput_ = std::move(cb); }
+    void setProcessRunning(bool running) { processRunning_ = running; }
+    void addToHistory(const std::string& cmd) {
+        if (!cmd.empty() && (history_.empty() || history_.back() != cmd)) {
+            history_.push_back(cmd);
+        }
+        historyIndex_ = history_.size();
+    }
     void setOnHotkey(HotkeyCallback cb) { onHotkey_ = std::move(cb); }
     void setOnChange(ChangeCallback cb) { onChange_ = std::move(cb); }
 
@@ -205,6 +215,18 @@ public:
         if (langSupport_) {
             applySyntaxHighlight();
         }
+    }
+
+    void setCompletionProvider(std::shared_ptr<ICompletionProvider> provider) {
+        completionProvider_ = std::move(provider);
+        completionPopup_.hide();
+    }
+
+    bool isCompletionOpen() const { return completionPopup_.isOpen(); }
+    void closeCompletion() { completionPopup_.hide(); }
+
+    void renderOverlay(UIRenderer& renderer) const {
+        completionPopup_.render(renderer);
     }
 
     void update(double currentTime) {
@@ -317,6 +339,16 @@ public:
         if (button != GLFW_MOUSE_BUTTON_LEFT) return;
 
         if (action == GLFW_PRESS) {
+            if (completionPopup_.isOpen()) {
+                const int idx = completionPopup_.onMouseButton(button, action, mx, my, atlas);
+                if (idx >= 0) {
+                    if (const CompletionItem* item = completionPopup_.selectedItem()) {
+                        acceptCompletion(*item, atlas, currentTime);
+                    }
+                    return;
+                }
+                completionPopup_.hide();
+            }
             focused_ = hitTest(mx, my);
             if (!focused_) {
                 dragging_ = false;
@@ -361,6 +393,11 @@ public:
     }
 
     void onMouseMove(double mx, double my, const FontAtlas& atlas, double currentTime) {
+        mouseXLast_ = mx;
+        mouseYLast_ = my;
+        if (completionPopup_.isOpen()) {
+            completionPopup_.onMouseMove(mx, my, atlas);
+        }
         if (!dragging_ || !focused_) return;
         if (blockSelectMode_) {
             const TextPos rawPos = screenToBlockPos(mx, my, atlas);
@@ -380,6 +417,10 @@ public:
     }
 
     void onScroll(GLFWwindow* window, double xoffset, double yoffset, const FontAtlas& atlas) {
+        if (completionPopup_.isOpen() && completionPopup_.hitTest(mouseXLast_, mouseYLast_)) {
+            completionPopup_.onScroll(yoffset);
+            return;
+        }
         const float stepY = atlas.lineHeight() * 3.0f;
         const float contentH = static_cast<float>(lines_.size()) * atlas.lineHeight();
         const float viewH = std::max(0.0f, height_ - 2.0f * padding_);
@@ -456,9 +497,18 @@ public:
         modified_ = true;
         markHighlightDirty(currentTime);
         if (onChange_) onChange_();
-        if (onChange_) onChange_();
         ensureCaretVisible(atlas);
         resetBlink(currentTime);
+        if (!consoleMode_ && !singleLineMode_ && showLineNumbers_) {
+            char32_t cp = static_cast<char32_t>(codepoint);
+            bool isIdent = (cp >= U'a' && cp <= U'z') || (cp >= U'A' && cp <= U'Z') ||
+                           (cp >= U'0' && cp <= U'9') || cp == U'_';
+            if (isIdent || cp == U'.' || cp == U'>' || cp == U':') {
+                triggerCompletion(atlas, false);
+            } else {
+                completionPopup_.hide();
+            }
+        }
     }
 
     void onKey(GLFWwindow* window, int key, int action, int mods,
@@ -474,6 +524,25 @@ public:
         const bool ctrl = (mods & GLFW_MOD_CONTROL) != 0;
         const bool shift = (mods & GLFW_MOD_SHIFT) != 0;
         const bool alt = (mods & GLFW_MOD_ALT) != 0;
+
+        if (completionPopup_.isOpen()) {
+            if (key == GLFW_KEY_UP) { completionPopup_.moveSelection(-1); return; }
+            if (key == GLFW_KEY_DOWN) { completionPopup_.moveSelection(1); return; }
+            if (key == GLFW_KEY_ESCAPE) { completionPopup_.hide(); return; }
+            if (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER || (key == GLFW_KEY_TAB && !shift)) {
+                if (const CompletionItem* item = completionPopup_.selectedItem()) {
+                    acceptCompletion(*item, atlas, currentTime);
+                    resetBlink(currentTime);
+                    return;
+                }
+            }
+        }
+
+        if (ctrl && key == GLFW_KEY_SPACE && !consoleMode_ && completionProvider_) {
+            triggerCompletion(atlas, true);
+            resetBlink(currentTime);
+            return;
+        }
 
         if (key == GLFW_KEY_ESCAPE && (!extraCursors_.empty() || blockSelectMode_)) {
             extraCursors_.clear();
@@ -605,6 +674,12 @@ public:
         case GLFW_KEY_KP_ENTER:
             if (inputLocked_) return;
             if (consoleMode_) {
+                if (processRunning_) {
+                    std::string lineIn = getEditableText();
+                    replaceEditableText("", atlas);
+                    if (onProcessInput_) onProcessInput_(lineIn + "\r");
+                    return;
+                }
                 std::string cmd = getEditableText();
                 if (!cmd.empty()) {
                     if (history_.empty() || history_.back() != cmd) {
@@ -636,18 +711,25 @@ public:
         case GLFW_KEY_TAB:
             if (inputLocked_ || consoleMode_) return;
             pushUndo();
-            if (blockSelectMode_) convertBlockSelectionToMultiCursor();
-            if (!extraCursors_.empty()) {
-                for (int i = 0; i < 4; ++i) applyMultiCursorChar(U' ');
+            if (shift) {
+                unindentSelectionOrLine();
+            } else if (hasSelection_ && selAnchor_.line != caret_.line) {
+                indentSelectionLines();
             } else {
-                snapCaretToEditable();
-                deleteEditableSelection();
-                for (int i = 0; i < 4; ++i) {
-                    insertCharAtCaret(U' ', activeColor_);
+                if (blockSelectMode_) convertBlockSelectionToMultiCursor();
+                if (!extraCursors_.empty()) {
+                    for (int i = 0; i < 4; ++i) applyMultiCursorChar(U' ');
+                } else {
+                    snapCaretToEditable();
+                    deleteEditableSelection();
+                    for (int i = 0; i < 4; ++i) {
+                        insertCharAtCaret(U' ', activeColor_);
+                    }
                 }
             }
             modified_ = true;
             markHighlightDirty(currentTime);
+            if (onChange_) onChange_();
             break;
         case GLFW_KEY_BACKSPACE:
             if (inputLocked_) return;
@@ -920,6 +1002,7 @@ private:
     TextPos protectedPos_{ 0, 0 };
     bool hasProtectedPrefix_ = false;
     bool consoleMode_ = false;
+    bool processRunning_ = false;
     bool singleLineMode_ = false;
     bool drawBorder_ = true;
     bool showLineNumbers_ = false;
@@ -943,12 +1026,126 @@ private:
     size_t historyIndex_ = 0;
 
     SubmitCallback onSubmit_;
+    SubmitCallback onProcessInput_;
     HotkeyCallback onHotkey_;
     ChangeCallback onChange_;
     std::vector<SearchMatch> searchMatches_;
     int currentSearchMatch_ = -1;
     std::shared_ptr<ILanguageSupport> langSupport_;
+    std::shared_ptr<ICompletionProvider> completionProvider_;
+    UICompletionPopup completionPopup_;
+    std::string completionPrefix_;
+    double mouseXLast_ = 0.0;
+    double mouseYLast_ = 0.0;
     bool highlightDirty_ = false;
+
+    void unindentSelectionOrLine() {
+        size_t rStart = caret_.line;
+        size_t rEnd = caret_.line;
+        if (hasSelection_) {
+            const TextPos s = std::min(selAnchor_, caret_);
+            const TextPos e = std::max(selAnchor_, caret_);
+            rStart = s.line;
+            rEnd = (e.col == 0 && e.line > s.line) ? (e.line - 1) : e.line;
+        }
+        for (size_t r = rStart; r <= rEnd && r < lines_.size(); ++r) {
+            auto& line = lines_[r];
+            size_t removed = 0;
+            if (!line.empty() && line[0].ch == U'\t') {
+                line.erase(line.begin());
+                removed = 1;
+            } else {
+                while (removed < 4 && removed < line.size() && line[removed].ch == U' ') {
+                    ++removed;
+                }
+                if (removed > 0) {
+                    line.erase(line.begin(), line.begin() + static_cast<ptrdiff_t>(removed));
+                }
+            }
+            if (removed > 0) {
+                if (caret_.line == r) caret_.col = (caret_.col >= removed) ? (caret_.col - removed) : 0;
+                if (selAnchor_.line == r) selAnchor_.col = (selAnchor_.col >= removed) ? (selAnchor_.col - removed) : 0;
+            }
+        }
+    }
+
+    void indentSelectionLines() {
+        const TextPos s = std::min(selAnchor_, caret_);
+        const TextPos e = std::max(selAnchor_, caret_);
+        const size_t rStart = s.line;
+        const size_t rEnd = (e.col == 0 && e.line > s.line) ? (e.line - 1) : e.line;
+        for (size_t r = rStart; r <= rEnd && r < lines_.size(); ++r) {
+            auto& line = lines_[r];
+            for (int k = 0; k < 4; ++k) {
+                line.insert(line.begin(), { U' ', activeColor_ });
+            }
+            if (caret_.line == r) caret_.col += 4;
+            if (selAnchor_.line == r) selAnchor_.col += 4;
+        }
+    }
+
+    void triggerCompletion(const FontAtlas& atlas, bool explicitTrigger) {
+        if (!completionProvider_ || consoleMode_) return;
+        buildScratchLines();
+        auto items = completionProvider_->getCompletions(
+            scratchLines_, caret_.line, caret_.col, explicitTrigger, completionPrefix_);
+        if (items.empty()) {
+            completionPopup_.hide();
+            return;
+        }
+        const float gW = gutterWidth(atlas);
+        const float innerX = x_ + gW + padding_;
+        const float innerY = y_ + padding_;
+        const float anchorX = innerX + static_cast<float>(caret_.col) * atlas.charAdvance() - scrollX_;
+        const float anchorY = innerY + static_cast<float>(caret_.line + 1) * atlas.lineHeight() - scrollY_;
+        completionPopup_.show(std::move(items), anchorX, anchorY, y_, y_ + height_, x_ + width_, atlas);
+    }
+
+    void acceptCompletion(const CompletionItem& item, const FontAtlas& atlas, double currentTime) {
+        pushUndo();
+        const size_t eraseCount = std::min(completionPrefix_.size(), caret_.col);
+        if (eraseCount > 0) {
+            auto& line = lines_[caret_.line];
+            line.erase(line.begin() + static_cast<ptrdiff_t>(caret_.col - eraseCount),
+                       line.begin() + static_cast<ptrdiff_t>(caret_.col));
+            caret_.col -= eraseCount;
+        }
+
+        // Preserve current line indentation for multi-line snippets
+        std::u32string baseIndent;
+        for (const auto& cc : lines_[caret_.line]) {
+            if (cc.ch == U' ' || cc.ch == U'\t') baseIndent.push_back(cc.ch);
+            else break;
+        }
+
+        const std::u32string insU32 = TextEncoding::utf8ToUtf32(item.insertText);
+        TextPos finalCaret = caret_;
+        bool hasPlaceholder = false;
+
+        for (size_t i = 0; i < insU32.size(); ++i) {
+            if (insU32[i] == U'$' && i + 1 < insU32.size() && insU32[i + 1] == U'0') {
+                finalCaret = caret_;
+                hasPlaceholder = true;
+                ++i;
+                continue;
+            }
+            if (insU32[i] == U'\n') {
+                insertNewlineAtCaret();
+                for (char32_t ic : baseIndent) insertCharAtCaret(ic, activeColor_);
+            } else {
+                insertCharAtCaret(insU32[i], activeColor_);
+            }
+        }
+        if (hasPlaceholder) {
+            caret_ = finalCaret;
+        }
+        clearSelection();
+        completionPopup_.hide();
+        modified_ = true;
+        markHighlightDirty(currentTime);
+        if (onChange_) onChange_();
+        ensureCaretVisible(atlas);
+    }
     double lastEditTime_ = 0.0;
     std::vector<std::u32string> scratchLines_;
     std::vector<std::vector<glm::vec4>> scratchColors_;
@@ -1780,6 +1977,24 @@ private:
             return;
         }
 
+        if (consoleMode_ && processRunning_) {
+            std::string normalized;
+            normalized.reserve(std::strlen(clip) + 8);
+            for (const char* p = clip; *p; ++p) {
+                if (*p == '\r') {
+                    normalized.push_back('\r');
+                    if (*(p + 1) == '\n') ++p;
+                } else if (*p == '\n') {
+                    normalized.push_back('\r');
+                } else {
+                    normalized.push_back(*p);
+                }
+            }
+            if (onProcessInput_) onProcessInput_(normalized);
+            resetBlink(currentTime);
+            return;
+        }
+
         snapCaretToEditable();
         deleteEditableSelection();
         const std::u32string text = TextEncoding::utf8ToUtf32(clip);
@@ -1787,6 +2002,7 @@ private:
             if (cp == U'\r') continue;
             if (cp == U'\n') {
                 if (!consoleMode_) insertNewlineAtCaret();
+                else insertCharAtCaret(U' ', activeColor_);
             } else if (cp == U'\t') {
                 for (int i = 0; i < 4; ++i) {
                     insertCharAtCaret(U' ', activeColor_);

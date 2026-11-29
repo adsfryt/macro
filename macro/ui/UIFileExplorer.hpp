@@ -528,7 +528,7 @@ private:
     }
 
     static float headerHeight(const FontAtlas& atlas) {
-        return atlas.lineHeight() + 16.0f;
+        return std::round(atlas.lineHeight() + 10.0f);
     }
 
     std::filesystem::path activeTargetPath() const {

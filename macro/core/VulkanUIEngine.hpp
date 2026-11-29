@@ -36,10 +36,11 @@ public:
     void clear() {
         vertices_.clear();
         batches_.clear();
+        scissorStack_.clear();
         hasActiveScissor_ = false;
     }
 
-    void setScissor(int32_t x, int32_t y, uint32_t w, uint32_t h) {
+    static VkRect2D makeVkRect(int32_t x, int32_t y, uint32_t w, uint32_t h) {
         VkRect2D rect{};
         rect.offset = { std::max(0, x), std::max(0, y) };
         rect.extent = { w, h };
@@ -51,12 +52,55 @@ public:
             const uint32_t trim = static_cast<uint32_t>(-y);
             rect.extent.height = (h > trim) ? (h - trim) : 0;
         }
+        return rect;
+    }
+
+    void setScissor(int32_t x, int32_t y, uint32_t w, uint32_t h) {
+        scissorStack_.clear();
+        activeScissor_ = makeVkRect(x, y, w, h);
         hasActiveScissor_ = true;
-        activeScissor_ = rect;
     }
 
     void resetScissor() {
+        scissorStack_.clear();
         hasActiveScissor_ = false;
+    }
+
+    void pushScissor(int32_t x, int32_t y, uint32_t w, uint32_t h) {
+        VkRect2D rect = makeVkRect(x, y, w, h);
+        if (hasActiveScissor_) {
+            scissorStack_.push_back(activeScissor_);
+            const int32_t x0 = std::max(activeScissor_.offset.x, rect.offset.x);
+            const int32_t y0 = std::max(activeScissor_.offset.y, rect.offset.y);
+            const int64_t x1 = std::min(static_cast<int64_t>(activeScissor_.offset.x) + activeScissor_.extent.width,
+                                        static_cast<int64_t>(rect.offset.x) + rect.extent.width);
+            const int64_t y1 = std::min(static_cast<int64_t>(activeScissor_.offset.y) + activeScissor_.extent.height,
+                                        static_cast<int64_t>(rect.offset.y) + rect.extent.height);
+            rect.offset = { x0, y0 };
+            rect.extent = {
+                x1 > x0 ? static_cast<uint32_t>(x1 - x0) : 0u,
+                y1 > y0 ? static_cast<uint32_t>(y1 - y0) : 0u
+            };
+        } else {
+            scissorStack_.push_back(VkRect2D{ {0, 0}, {0, 0} });
+        }
+        activeScissor_ = rect;
+        hasActiveScissor_ = true;
+    }
+
+    void popScissor() {
+        if (scissorStack_.empty()) {
+            hasActiveScissor_ = false;
+            return;
+        }
+        const VkRect2D prev = scissorStack_.back();
+        scissorStack_.pop_back();
+        if (scissorStack_.empty() && prev.extent.width == 0 && prev.extent.height == 0) {
+            hasActiveScissor_ = false;
+        } else {
+            activeScissor_ = prev;
+            hasActiveScissor_ = true;
+        }
     }
 
     void drawRect(float x, float y, float w, float h, const glm::vec4& color) {
@@ -102,6 +146,7 @@ private:
     std::vector<UIDrawBatch> batches_;
     bool hasActiveScissor_ = false;
     VkRect2D activeScissor_{};
+    std::vector<VkRect2D> scissorStack_;
 
     void ensureBatch() {
         if (batches_.empty()) {

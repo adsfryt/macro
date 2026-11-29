@@ -33,16 +33,26 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="core\ClipboardFiles.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="core\CompilerConfig.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
     <ClInclude Include="core\FastRegex.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="core\FileEncoding.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
     <ClInclude Include="core\FontAtlas.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
+    <ClInclude Include="core\ProjectConfig.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
     <ClInclude Include="core\stb_truetype.h"><Filter>Файлы заголовков\core</Filter></ClInclude>
     <ClInclude Include="core\UIShaders_spv.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
     <ClInclude Include="core\VulkanUIEngine.hpp"><Filter>Файлы заголовков\core</Filter></ClInclude>
     <ClInclude Include="ui\UIConsoleTextBox.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
+    <ClInclude Include="ui\UICompletionPopup.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
     <ClInclude Include="ui\UIFileExplorer.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
+    <ClInclude Include="ui\UIKit.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
+    <ClInclude Include="ui\UIPathPickerModal.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
+    <ClInclude Include="ui\UIProjectModal.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
+    <ClInclude Include="ui\UISettingsModal.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
     <ClInclude Include="ui\UITabBar.hpp"><Filter>Файлы заголовков\ui</Filter></ClInclude>
     <ClInclude Include="terminal\TerminalSession.hpp"><Filter>Файлы заголовков\terminal</Filter></ClInclude>
+    <ClInclude Include="languages\ICompletionProvider.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
     <ClInclude Include="languages\ILanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
+    <ClInclude Include="languages\CppCompletionProvider.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
     <ClInclude Include="languages\CppLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
     <ClInclude Include="languages\PythonLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>
     <ClInclude Include="languages\JsLanguageSupport.hpp"><Filter>Файлы заголовков\languages</Filter></ClInclude>

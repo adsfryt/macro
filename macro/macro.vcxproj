@@ -145,15 +145,20 @@
   <ItemGroup>
     <ClInclude Include="core\ClipboardFiles.hpp" />
     <ClInclude Include="core\FastRegex.hpp" />
+    <ClInclude Include="core\FileEncoding.hpp" />
     <ClInclude Include="core\FontAtlas.hpp" />
+    <ClInclude Include="core\CompilerConfig.hpp" />
+    <ClInclude Include="core\ProjectConfig.hpp" />
     <ClInclude Include="core\stb_truetype.h" />
     <ClInclude Include="core\UIShaders_spv.hpp" />
     <ClInclude Include="core\VulkanUIEngine.hpp" />
     <ClInclude Include="languages\AsmLanguageSupport.hpp" />
     <ClInclude Include="languages\ConfigLanguageSupport.hpp" />
     <ClInclude Include="languages\CppLanguageSupport.hpp" />
+    <ClInclude Include="languages\CppCompletionProvider.hpp" />
     <ClInclude Include="languages\CssLanguageSupport.hpp" />
     <ClInclude Include="languages\HtmlLanguageSupport.hpp" />
+    <ClInclude Include="languages\ICompletionProvider.hpp" />
     <ClInclude Include="languages\ILanguageSupport.hpp" />
     <ClInclude Include="languages\JsLanguageSupport.hpp" />
     <ClInclude Include="languages\JsonLanguageSupport.hpp" />
@@ -164,7 +169,12 @@
     <ClInclude Include="languages\SqlLanguageSupport.hpp" />
     <ClInclude Include="terminal\TerminalSession.hpp" />
     <ClInclude Include="ui\UIConsoleTextBox.hpp" />
+    <ClInclude Include="ui\UICompletionPopup.hpp" />
     <ClInclude Include="ui\UIFileExplorer.hpp" />
+    <ClInclude Include="ui\UIKit.hpp" />
+    <ClInclude Include="ui\UIPathPickerModal.hpp" />
+    <ClInclude Include="ui\UIProjectModal.hpp" />
+    <ClInclude Include="ui\UISettingsModal.hpp" />
     <ClInclude Include="ui\UITabBar.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
